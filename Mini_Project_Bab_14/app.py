@@ -1,10 +1,13 @@
 """Aplikasi Streamlit: Prediksi Risiko Diabetes. Jalankan: streamlit run app.py"""
 import json
+from pathlib import Path
 import joblib
 import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="GlucoCheck - Deteksi Diabetes", page_icon="🩸", layout="wide")
+
+BASE = Path(__file__).parent  # folder tempat app.py berada (model & metrik dicari di sini)
 
 FITUR = ["Pregnancies", "Glucose", "BloodPressure", "SkinThickness",
          "Insulin", "BMI", "DiabetesPedigreeFunction", "Age"]
@@ -61,11 +64,11 @@ def add_features(d):
 
 @st.cache_resource
 def muat_model():
-    return joblib.load("model_diabetes.pkl")
+    return joblib.load(BASE / "model_diabetes.pkl")
 
 @st.cache_data
 def muat_metrik():
-    with open("metrik.json") as f:
+    with open(BASE / "metrik.json") as f:
         return json.load(f)
 
 try:
