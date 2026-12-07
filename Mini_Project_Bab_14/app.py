@@ -21,6 +21,7 @@ st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 html, body, [class*="css"] { font-family: 'Poppins', sans-serif; }
+:root {color-scheme: light;}
 #MainMenu, footer, header {visibility: hidden;}
 .stApp {
   background:
@@ -37,6 +38,18 @@ html, body, [class*="css"] { font-family: 'Poppins', sans-serif; }
 .stTabs [data-baseweb="tab-list"] {gap: 6px; border-bottom: 1px solid #dbe6f0;}
 .stTabs [data-baseweb="tab"] {border-radius: 12px 12px 0 0; padding: 10px 18px; font-weight: 600;}
 .stTabs [aria-selected="true"] p {color: #0ea5a4 !important;}
+
+/* tab yang tidak aktif: warna gelap dan jelas, tidak pudar */
+.stTabs [data-baseweb="tab"], .stTabs button[role="tab"] {
+  color: #0f2a43 !important; opacity: 1 !important;}
+.stTabs [data-baseweb="tab"] p, .stTabs button[role="tab"] p,
+.stTabs [data-baseweb="tab"] [data-testid="stMarkdownContainer"] p {
+  color: #0f2a43 !important; opacity: 1 !important; font-weight: 600;}
+.stTabs [data-baseweb="tab"]:hover p {color: #0ea5a4 !important;}
+.stTabs [aria-selected="true"], .stTabs [aria-selected="true"] p {color: #0ea5a4 !important;}
+.stTabs [data-baseweb="tab-highlight"] {background-color: #0ea5a4 !important;}
+.stTabs [data-baseweb="tab-border"] {background-color: #dbe6f0 !important;}
+
 div[data-testid="stVerticalBlockBorderWrapper"] {
   background: rgba(255,255,255,.85); border-radius: 22px; border: 1px solid #e3edf6;
   box-shadow: 0 8px 28px rgba(15,42,67,.07);}
