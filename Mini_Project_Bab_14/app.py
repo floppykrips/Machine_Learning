@@ -227,6 +227,27 @@ def muat_metrik():
         return json.load(f)
 
 
+@st.cache_data
+def muat_data():
+    """Baca dataset untuk grafik. Mengembalikan None jika file CSV tidak ditemukan."""
+    for folder in ("Data", "data"):          # nama folder bisa huruf besar atau kecil
+        path = BASE_DIR / folder / "diabetes.csv"
+        if path.exists():
+            df = pd.read_csv(path)
+            for c in ["Glucose", "BloodPressure", "SkinThickness", "Insulin", "BMI"]:
+                df[c] = df[c].replace(0, np.nan)   # angka 0 di kolom ini = data tidak terukur
+            return df
+    return None
+
+
+def grafik_banding(judul, nilai_kamu, rata0, rata1):
+    """Diagram batang kecil: nilai kamu vs rata-rata pasien non-diabetes dan diabetes."""
+    st.markdown(f"**{judul}**")
+    df = pd.DataFrame({"Nilai": [nilai_kamu, rata0, rata1]},
+                      index=["1. Kamu", "2. Rata-rata non-diabetes", "3. Rata-rata diabetes"])
+    st.bar_chart(df, height=220)
+
+
 try:
     model, info = muat_model(), muat_metrik()
 except FileNotFoundError:
@@ -330,6 +351,23 @@ with tab1:
         for ikon, teks in catatan_input(st.session_state["hasil"]["input"]):
             html(f'<div class="note"><span>{ikon}</span><span>{teks}</span></div>')
 
+        df_data = muat_data()
+        if df_data is not None:
+            masukan = st.session_state["hasil"]["input"]
+            rata = df_data.groupby("Outcome")[["Glucose", "BMI", "Age"]].mean()
+            st.markdown('<div class="section-title" style="font-size:1.2rem">Bandingkan dengan data latih</div>',
+                        unsafe_allow_html=True)
+            g1, g2, g3 = st.columns(3)
+            with g1:
+                grafik_banding("Glukosa (mg/dL)", masukan["glukosa"],
+                               rata.loc[0, "Glucose"], rata.loc[1, "Glucose"])
+            with g2:
+                grafik_banding("IMT (kg/m²)", masukan["bmi"],
+                               rata.loc[0, "BMI"], rata.loc[1, "BMI"])
+            with g3:
+                grafik_banding("Umur (tahun)", masukan["umur"],
+                               rata.loc[0, "Age"], rata.loc[1, "Age"])
+
         if tinggi:
             st.info("Disarankan memeriksakan gula darah (HbA1c / GDP) ke fasilitas kesehatan "
                     "untuk pemeriksaan yang akurat.")
@@ -423,6 +461,31 @@ with tab4:
                tebal=nama_urut.index(info["terbaik"]))
     st.caption(f"Model terbaik dipilih dari sensitivitas (recall) tertinggi, lalu skor F1: **{nama_model(info['terbaik'])}**. "
                "Kumpulan data: Pima Indians Diabetes (Kaggle/UCI).")
+
+    # --- Grafik 1: perbandingan metrik antar model ---
+    metrik_nama = [("Akurasi", "akurasi"), ("Presisi", "precision"), ("Recall", "recall"),
+                   ("F1", "f1"), ("AUC-ROC", "roc_auc")]
+    df_metrik = pd.DataFrame({
+        nama_model(n): {lbl: float(info["metrik"][n][k]) for lbl, k in metrik_nama}
+        for n in nama_urut
+    })
+    st.markdown("**Perbandingan metrik antar model**")
+    st.bar_chart(df_metrik, stack=False, height=320)
+
+    # --- Grafik 2: sebaran indikator pada data latih (butuh Data/diabetes.csv) ---
+    df_data = muat_data()
+    if df_data is not None:
+        st.markdown("**Sebaran indikator pada data latih**")
+        kolom = st.selectbox("Pilih indikator", ["Glucose", "BMI", "Age"],
+                             format_func=lambda k: {"Glucose": "Glukosa", "BMI": "IMT", "Age": "Umur"}[k])
+        rentang = (df_data[kolom].min(), df_data[kolom].max())
+        hist = {}
+        for kelas, label in [(0, "Non-diabetes"), (1, "Diabetes")]:
+            h, tepi = np.histogram(df_data.loc[df_data["Outcome"] == kelas, kolom].dropna(),
+                                   bins=15, range=rentang)
+            hist[label] = pd.Series(h, index=tepi[:-1].round(0))
+        st.bar_chart(pd.DataFrame(hist), stack=False, height=300)
+        st.caption("Sumbu bawah: nilai indikator. Sumbu tegak: jumlah pasien.")
 
     html("""
     <div class="section-title">Cara membaca metrik</div>
